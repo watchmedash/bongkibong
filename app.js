@@ -53,7 +53,7 @@ const API_KEY = "4f599baa15d072c9de346b2816a131b8";
 const BASE    = "https://api.themoviedb.org/3";
 const IMG     = "https://image.tmdb.org/t/p/w500";
 const IMG_SM  = "https://image.tmdb.org/t/p/w185";
-const BLOCKED_MOVIES = new Set([1163258, 969492, 634649, 957452, 299534]);
+const BLOCKED_MOVIES = new Set([1163258, 969492, 634649, 957452, 299534, 1457866]);
 const BLOCKED_SHOWS  = new Set([81329, 94722, 112470, 259288]);
 
 // ── CACHED FETCH (localStorage, 12h TTL) ──
