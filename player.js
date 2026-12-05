@@ -1,7 +1,10 @@
 const params  = new URLSearchParams(location.search);
 const movieId = params.get("id");
 
-if (!movieId || BLOCKED_MOVIES.has(parseInt(movieId))) location.replace("movies.html");
+if (!movieId || BLOCKED_MOVIES.has(parseInt(movieId))) {
+  location.replace("/");
+  throw new Error("Blocked");
+}
 
 document.getElementById("dlBtn").href = `https://02moviedownloader.top/api/download/movie/${movieId}`;
 

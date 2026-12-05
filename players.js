@@ -1,7 +1,10 @@
 const params = new URLSearchParams(location.search);
 const showId = params.get("id");
 
-if (!showId || BLOCKED_SHOWS.has(parseInt(showId))) location.replace("shows.html");
+if (!showId || BLOCKED_SHOWS.has(parseInt(showId))) {
+  location.replace("/");
+  throw new Error("Blocked");
+}
 
 let selSeason = 1, selEpisode = 1;
 
