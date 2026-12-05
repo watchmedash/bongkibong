@@ -64,7 +64,7 @@ const BLOCKED_SHOWS  = new Set([81329, 94722, 112470, 259288]);
   const isShowPlayer  = path.includes("players");
 
   if ((isMoviePlayer && BLOCKED_MOVIES.has(id)) || (isShowPlayer && BLOCKED_SHOWS.has(id))) {
-    location.replace("/watchlist");
+    location.replace("/");
   }
 })();
 
