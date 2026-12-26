@@ -1,4 +1,4 @@
-const CACHE = "dashflix-v30";
+const CACHE = "dashflix-v31";
 const OFFLINE = "./offline.html";
 const STATIC_ASSETS = [
   "./offline.html",
