@@ -1,13 +1,13 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script>(function(){var t=localStorage.getItem("df_theme")||"light";if(t!=="dark")document.documentElement.setAttribute("data-theme",t);})()</script>
+<script>(function(){var t=localStorage.getItem("df_theme")||"light";document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>You're Offline — Dashflix</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0a0a0a">
-<link rel="icon" type="image/png" href="logo.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -68,6 +68,6 @@
   <button class="offline-btn" onclick="location.reload()">Try again</button>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

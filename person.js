@@ -40,13 +40,13 @@ async function load() {
     }
 
     const movies = (credits.cast || [])
-      .filter(c => c.media_type === "movie" && !BLOCKED_MOVIES.has(c.id) && c.poster_path)
+      .filter(c => c.media_type === "movie" && !DF_BLOCKED_MOVIES.has(c.id) && c.poster_path)
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .reduce((acc, c) => { if (!acc.some(x => x.id === c.id)) acc.push(c); return acc; }, [])
       .slice(0, 24);
 
     const shows = (credits.cast || [])
-      .filter(c => c.media_type === "tv" && !BLOCKED_SHOWS.has(c.id) && c.poster_path)
+      .filter(c => c.media_type === "tv" && !DF_BLOCKED_SHOWS.has(c.id) && c.poster_path)
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .reduce((acc, c) => { if (!acc.some(x => x.id === c.id)) acc.push(c); return acc; }, [])
       .slice(0, 24);

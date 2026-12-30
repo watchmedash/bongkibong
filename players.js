@@ -1,39 +1,49 @@
 const params = new URLSearchParams(location.search);
 const showId = params.get("id");
 
-if (!showId || BLOCKED_SHOWS.has(parseInt(showId))) {
+if (!showId || DF_BLOCKED_SHOWS.has(parseInt(showId))) {
   location.replace("/");
   throw new Error("Blocked");
 }
 
 let selSeason = 1, selEpisode = 1;
 
+// Order matters: the "Server N" dropdown maps by index (0-based).
+// Sandbox-safe provider first (SB_POLICY in app.js), then everything else.
 const SERVERS = [
+  // Server 1 — only provider verified to play inside the strict sandbox
+  (id, s, e) => `https://vidzen.fun/tv/${id}/${s}/${e}`,
+  // original order, loaded without sandbox
   (id, s, e) => `https://vidsrc.sh/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vaplayer.ru/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidrock.to/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidlink.pro/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`,
-  (id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}`,
   (id, s, e) => `https://vidapi.xyz/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidcore.net/tv/${id}/${s}/${e}`,
-  (id, s, e) => `https://vidflix.club/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidsrc.su/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidsrc.to/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidup.to/tv/${id}/${s}/${e}`,
-  (id, s, e) => `https://vidzen.fun/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidstuck.cc/embed/tv/${id}/${s}/${e}`,
+  // failed to load during testing (last resort)
+  (id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}`,
 ];
-
-const SANDBOXED = new Set([]);
-const SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation";
 
 function setPlayer() {
   const idx = parseInt(document.getElementById("srvSel").value);
   const frame = document.getElementById("vidPlayer");
-  if (SANDBOXED.has(idx)) frame.setAttribute("sandbox", SANDBOX);
-  else frame.removeAttribute("sandbox");
-  frame.src = SERVERS[idx](showId, selSeason, selEpisode);
+  const url = SERVERS[idx](showId, selSeason, selEpisode);
+  const sb = SB.forUrl(url);            // policy lives in app.js (SB_POLICY)
+  const prevSb = frame.getAttribute("sandbox");
+  if (prevSb !== sb) {
+    // Sandbox flags only apply on load — reload if the policy changed.
+    if (sb) frame.setAttribute("sandbox", sb);
+    else frame.removeAttribute("sandbox");
+    frame.src = url;
+  } else if (frame.getAttribute("src") !== url) {
+    frame.src = url;                    // no reload if nothing changed
+  }
+  SB.sync();
   document.getElementById("dlBtn").href = `https://02moviedownloader.top/api/download/tv/${showId}/${selSeason}/${selEpisode}`;
 }
 function changeServer() { setPlayer(); }
@@ -99,7 +109,6 @@ async function loadDetails() {
       const o = document.createElement("option");
       o.value = s; o.textContent = `Season ${s}`; seasonSel.appendChild(o);
     }
-    await loadEpisodes(1);
 
     const year    = (show.first_air_date || "").slice(0, 4);
     const genres  = (show.genres || []).map(g => g.name).join(", ");
@@ -168,7 +177,7 @@ function renderCast(cast) {
 async function loadRelated() {
   try {
     const d = await cachedFetch(`${BASE}/tv/${showId}/similar?api_key=${API_KEY}&language=en-US&page=1`);
-    const items = (d.results || []).filter(s => !BLOCKED_SHOWS.has(s.id)).slice(0, 12);
+    const items = (d.results || []).filter(s => !DF_BLOCKED_SHOWS.has(s.id)).slice(0, 12);
     const grid  = document.getElementById("relGrid");
     items.forEach(s => grid.appendChild(buildCard({ ...s, type: "tv" })));
   } catch (e) { console.error(e); }
@@ -182,5 +191,7 @@ function closeTrailer() {
 document.getElementById("trlClose").onclick = closeTrailer;
 trlModal.addEventListener("click", e => { if (e.target === trlModal) closeTrailer(); });
 
+setPlayer();     // start the video iframe immediately
 loadDetails();
 loadRelated();
+loadEpisodes(1); // season 1 episodes load in parallel with details

@@ -1,44 +1,27 @@
-// ── THEME ──
+// ── THEME (light / dark only) ──
 const THEMES = [
-  { name: "light",      icon: "fa-sun",          label: "Light"     },
-  { name: "dark",       icon: "fa-moon",         label: "Dark"      },
-  { name: "matrix",     icon: "fa-terminal",     label: "Matrix"    },
-  { name: "neon",       icon: "fa-bolt",         label: "Neon"      },
-  { name: "futuristic", icon: "fa-rocket",       label: "Cyber"     },
-  { name: "sunset",     icon: "fa-fire",         label: "Sunset"    },
-  { name: "ocean",      icon: "fa-water",        label: "Ocean"     },
-  { name: "gold",       icon: "fa-crown",        label: "Gold"      },
-  { name: "cyberpunk",  icon: "fa-microchip",    label: "Cyberpunk" },
-  { name: "synthwave",  icon: "fa-music",        label: "Synthwave" },
-  { name: "vhs",        icon: "fa-video",        label: "VHS"       },
-  { name: "blood",      icon: "fa-skull",        label: "Blood"     },
-  { name: "rose",       icon: "fa-heart",        label: "Rose"      },
-  { name: "mint",       icon: "fa-leaf",         label: "Mint"      },
-  { name: "vaporwave",  icon: "fa-star",         label: "Vapor"     },
-  { name: "forest",     icon: "fa-tree",         label: "Forest"    },
-  { name: "terminal",   icon: "fa-greater-than", label: "Terminal"  },
-  { name: "midnight",   icon: "fa-moon",         label: "Midnight"  },
+  { name: "light", icon: "fa-sun",  label: "Light", color: "#eeeef0" },
+  { name: "dark",  icon: "fa-moon", label: "Dark",  color: "#0a0a0a" },
 ];
-(function() {
-  const saved = localStorage.getItem("df_theme") || "light";
-  if (saved !== "dark") document.documentElement.setAttribute("data-theme", saved);
-})();
-function toggleTheme() {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  const idx = THEMES.findIndex(t => t.name === cur);
-  const next = THEMES[(idx + 1) % THEMES.length];
-  if (next.name === "dark") {
-    document.documentElement.removeAttribute("data-theme");
-  } else {
-    document.documentElement.setAttribute("data-theme", next.name);
-  }
-  localStorage.setItem("df_theme", next.name);
+const DEFAULT_THEME = "light";
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : DEFAULT_THEME;
+}
+function applyTheme(name) {
+  const t = name === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("df_theme", t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", t === "dark" ? "#0a0a0a" : "#eeeef0");
   _syncThemeIcons();
 }
+function toggleTheme() {
+  applyTheme(currentTheme() === "dark" ? "light" : "dark");
+}
 function _syncThemeIcons() {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  const idx = THEMES.findIndex(x => x.name === cur);
-  const next = THEMES[(idx + 1) % THEMES.length];
+  const cur = currentTheme();
+  const next = THEMES.find(t => t.name !== cur) || THEMES[0];
   document.querySelectorAll(".theme-icon").forEach(el => {
     el.className = `fas ${next.icon} theme-icon`;
   });
@@ -76,10 +59,25 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
 
+// ── BLOCKED CONTENT CHECK ──
+// The sets come from block.js (loaded before this file on content pages).
+// DF_BLOCKED_* is the current list; BLOCKED_* is the legacy alias.
+function isBlocked(id, type) {
+  const set = type === "tv"
+    ? (typeof DF_BLOCKED_SHOWS  !== "undefined" ? DF_BLOCKED_SHOWS  : (typeof BLOCKED_SHOWS  !== "undefined" ? BLOCKED_SHOWS  : null))
+    : (typeof DF_BLOCKED_MOVIES !== "undefined" ? DF_BLOCKED_MOVIES : (typeof BLOCKED_MOVIES !== "undefined" ? BLOCKED_MOVIES : null));
+  return !!set && set.has(Number(id));
+}
+
 // ── RECENTLY WATCHED ──
 const RW = {
   KEY: "df_rw", MAX: 10,
-  get() { try { return JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch { return []; } },
+  get() {
+    try {
+      const l = JSON.parse(localStorage.getItem(this.KEY) || "[]");
+      return l.filter(i => !isBlocked(i.id, i.type));
+    } catch { return []; }
+  },
   add(item) {
     const entry = {
       id: item.id, type: item.type,
@@ -109,6 +107,67 @@ const WL = {
     showToast('<i class="fas fa-trash-alt"></i> Removed from Watchlist');
   }
 };
+
+// ── PLAYER SANDBOX ──
+// Most embed providers detect the sandbox attribute and refuse to play (or
+// render their UI but never start the stream), so sandboxing is opt-in per
+// provider hostname. Unlisted hosts load with no sandbox.
+//   strict — no popups, no modals, no downloads, no top navigation
+//   compat — strict + the permissions some players need (popups, modals, downloads…)
+// If a listed provider later breaks: drop it to "compat", remove it (no sandbox),
+// or let visitors hit "Reload without sandbox" (remembered per host in localStorage).
+const SB_PROFILES = {
+  strict: "allow-scripts allow-same-origin allow-forms allow-presentation",
+  compat: "allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock allow-orientation-lock allow-storage-access-by-user-activation",
+};
+const SB_POLICY = {
+  // Only provider confirmed to actually play inside the strict sandbox
+  // (movies and TV). 2embed / cinezo / vidapi load their UI sandboxed but
+  // never play, so they are intentionally NOT listed here.
+  "vidzen.fun": "strict",
+};
+const SB_OFF_KEY = "df_sb_off"; // hostnames a visitor chose to load without sandbox
+
+const SB = {
+  host(url) {
+    try { return new URL(url, location.href).hostname.replace(/^www\./, ""); } catch { return ""; }
+  },
+  _off() {
+    try { return JSON.parse(localStorage.getItem(SB_OFF_KEY) || "[]"); } catch { return []; }
+  },
+  disable(url) {
+    const h = this.host(url);
+    if (!h) return;
+    const off = this._off();
+    if (!off.includes(h)) { off.push(h); try { localStorage.setItem(SB_OFF_KEY, JSON.stringify(off)); } catch {} }
+  },
+  // Sandbox attribute value for a player URL, or null for no sandbox.
+  forUrl(url) {
+    const h = this.host(url);
+    if (!h || this._off().includes(h)) return null;
+    const policy = SB_POLICY[h];
+    if (!policy) return null;                       // unlisted providers are not sandboxed
+    return SB_PROFILES[policy] || SB_PROFILES.compat;
+  },
+  // Show the "reload without sandbox" option only while a sandbox is active.
+  sync() {
+    const frame = document.getElementById("vidPlayer");
+    const bar   = document.getElementById("sbBar");
+    if (bar) bar.classList.toggle("on", !!(frame && frame.hasAttribute("sandbox")));
+  },
+};
+
+(function () {
+  const btn = document.getElementById("sbOffBtn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const frame = document.getElementById("vidPlayer");
+    const src   = frame && (frame.getAttribute("src") || frame.src);
+    if (src) SB.disable(src);
+    if (typeof changeServer === "function") changeServer();
+    showToast('<i class="fas fa-shield-halved"></i> Sandbox off for this provider');
+  });
+})();
 
 // ── TOAST ──
 function showToast(html) {
@@ -177,6 +236,7 @@ const imgObs = new IntersectionObserver(entries => {
     const img = wrap.querySelector(".card-poster");
     if (!img) return;
     img.src = src;
+    img.decoding = "async";
     img.onload  = () => { img.classList.add("vis"); wrap.classList.add("loaded"); };
     img.onerror = () => {
       img.remove();
@@ -214,6 +274,8 @@ function buildCard(item) {
 
   const card = document.createElement("div");
   card.className = "card";
+  card.dataset.id = item.id;
+  card.dataset.type = item.type;
 
   const wrap = document.createElement("div");
   wrap.className = "card-poster-wrap";

@@ -9,23 +9,29 @@ const sentinel = document.getElementById("sentinel");
 
 let page = 1, busy = false, done = false, query = "";
 
-async function initFilters() {
+let pendingGenre = "";
+
+async function loadGenres() {
   try {
     const d = await cachedFetch(`${BASE}/genre/tv/list?api_key=${API_KEY}&language=en-US`);
     (d.genres || []).forEach(g => {
       const o = document.createElement("option");
       o.value = g.id; o.textContent = g.name; fGenre.appendChild(o);
     });
+    if (pendingGenre) { fGenre.value = pendingGenre; pendingGenre = ""; updateShowTitle(); }
   } catch {}
+}
+
+(function initFilters() {
   const sp = new URLSearchParams(location.search);
   const _q = sp.get("q"), _g = sp.get("genre"), _y = sp.get("year"), _s = sp.get("sort");
-  if (_g) fGenre.value = _g;
+  if (_g) pendingGenre = _g;
   if (_y) fYear.value = _y;
   if (_s) fSort.value = _s;
   if (_q) { sBar.value = _q; query = _q; }
-  fetchShows(false);
-}
-initFilters();
+  loadGenres();       // dropdown fills in the background
+  fetchShows(false);  // titles start loading immediately
+})();
 
 function yearParams(v) {
   if (!v) return {};
@@ -64,7 +70,7 @@ async function fetchShows(append = false) {
       const p  = new URLSearchParams({
         api_key: API_KEY, language: "en-US", page,
         sort_by: fSort.value,
-        ...(fGenre.value ? { with_genres: fGenre.value } : {}),
+        ...((fGenre.value || pendingGenre) ? { with_genres: fGenre.value || pendingGenre } : {}),
         ...yp
       });
       url = `${BASE}/discover/tv?${p}`;
@@ -72,7 +78,7 @@ async function fetchShows(append = false) {
 
     const res     = await fetch(url);
     const data    = await res.json();
-    const results = (data.results || []).filter(s => !BLOCKED_SHOWS.has(s.id));
+    const results = (data.results || []).filter(s => !DF_BLOCKED_SHOWS.has(s.id));
 
     if (!append) grid.innerHTML = "";
     if (!results.length && !append) {

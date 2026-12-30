@@ -9,11 +9,11 @@
 .hero-bg {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255,255,255,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 0%, var(--accent-dim) 0%, transparent 70%),
     var(--bg);
 }
 .hero-grid {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.025;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.05;
   background-image:
     linear-gradient(var(--surface3) 1px, transparent 1px),
     linear-gradient(90deg, var(--surface3) 1px, transparent 1px);
@@ -83,7 +83,7 @@
   padding: 7px 16px; font-size: 12px; color: var(--text-muted);
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
-.hpill:hover { color: var(--text); border-color: rgba(255,255,255,0.3); background: var(--accent-dim); }
+.hpill:hover { color: var(--text); border-color: var(--border2); background: var(--accent-dim); }
 .hpill i { font-size: 11px; }
 
 /* ── APP DOWNLOAD + DONATE ── */
@@ -123,10 +123,10 @@
 }
 .stat:last-child { border-right: none; }
 .stat-val {
-  font-family: 'Bebas Neue', sans-serif; font-size: 20px;
-  color: var(--text); letter-spacing: 1px; line-height: 1;
+  font-family: var(--font-mono); font-size: 15px; font-weight: 600;
+  color: var(--text); letter-spacing: 0; line-height: 1;
 }
-.stat-lbl { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+.stat-lbl { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.7px; text-transform: uppercase; color: var(--text-muted); margin-top: 2px; }
 
 /* ── TRENDING STRIP ── */
 .t-strip {
@@ -151,7 +151,7 @@
 }
 .t-num {
   position: absolute; bottom: 0; left: 0;
-  font-family: 'Bebas Neue', sans-serif; font-size: 52px;
+  font-family: var(--font-mono); font-size: 34px; font-weight: 700;
   line-height: 1; color: rgba(255,255,255,0.1);
   padding: 0 4px; pointer-events: none; user-select: none;
 }

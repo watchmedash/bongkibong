@@ -6,7 +6,7 @@ function renderWatchlist() {
   const count = document.getElementById("wlCount");
   grid.innerHTML = "";
 
-  let list = WL.get();
+  let list = WL.get().filter(i => !isBlocked(i.id, i.type));
   const total = list.length;
   if (filter !== "all") list = list.filter(i => i.type === filter);
   count.textContent = total ? `${total} item${total !== 1 ? "s" : ""} saved` : "";

@@ -43,6 +43,26 @@
 .vid-wrap { width: 100%; aspect-ratio: 16/9; background: #000; }
 .vid-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
 
+/* ── SANDBOX BAR ── */
+.sb-bar {
+  display: none; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  margin: 8px 12px 0; padding: 6px 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.5px;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.sb-bar.on { display: flex; }
+.sb-bar > i { color: var(--text-sub); font-size: 10px; }
+.sb-off {
+  margin-left: auto; padding: 3px 8px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 2px; color: var(--text-sub);
+  font: inherit; letter-spacing: inherit; text-transform: inherit;
+  transition: border-color 0.15s, color 0.15s;
+}
+.sb-off:hover { border-color: var(--border2); color: var(--text); }
+
 /* ── DETAILS ── */
 .details {
   display: flex; gap: 12px; padding: 12px 12px 6px;

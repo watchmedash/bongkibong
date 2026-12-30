@@ -10,23 +10,29 @@ const sentinel = document.getElementById("sentinel");
 const TODAY = new Date().toISOString().slice(0, 10);
 let page = 1, busy = false, done = false, query = "";
 
-async function initFilters() {
+let pendingGenre = "";
+
+async function loadGenres() {
   try {
     const d = await cachedFetch(`${BASE}/genre/movie/list?api_key=${API_KEY}&language=en-US`);
     (d.genres || []).forEach(g => {
       const o = document.createElement("option");
       o.value = g.id; o.textContent = g.name; fGenre.appendChild(o);
     });
+    if (pendingGenre) { fGenre.value = pendingGenre; pendingGenre = ""; updateMovieTitle(); }
   } catch {}
+}
+
+(function initFilters() {
   const sp = new URLSearchParams(location.search);
   const _q = sp.get("q"), _g = sp.get("genre"), _y = sp.get("year"), _s = sp.get("sort");
-  if (_g) fGenre.value = _g;
+  if (_g) pendingGenre = _g;
   if (_y) fYear.value = _y;
   if (_s) fSort.value = _s;
   if (_q) { sBar.value = _q; query = _q; }
-  fetchMovies(false);
-}
-initFilters();
+  loadGenres();        // dropdown fills in the background
+  fetchMovies(false);  // titles start loading immediately
+})();
 
 function yearParams(v) {
   if (!v) return {};
@@ -67,7 +73,7 @@ async function fetchMovies(append = false) {
         "release_date.lte": TODAY,
         sort_by: fSort.value,
         include_adult: "false",
-        ...(fGenre.value ? { with_genres: fGenre.value } : {}),
+        ...((fGenre.value || pendingGenre) ? { with_genres: fGenre.value || pendingGenre } : {}),
         ...yp
       });
       url = `${BASE}/discover/movie?${p}`;
@@ -76,7 +82,7 @@ async function fetchMovies(append = false) {
     const res     = await fetch(url);
     const data    = await res.json();
     const results = (data.results || []).filter(m =>
-      !BLOCKED_MOVIES.has(m.id) && m.release_date && m.release_date <= TODAY
+      !DF_BLOCKED_MOVIES.has(m.id) && m.release_date && m.release_date <= TODAY
     );
 
     if (!append) grid.innerHTML = "";

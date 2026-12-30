@@ -1,21 +1,24 @@
 const params  = new URLSearchParams(location.search);
 const movieId = params.get("id");
 
-if (!movieId || BLOCKED_MOVIES.has(parseInt(movieId))) {
+if (!movieId || DF_BLOCKED_MOVIES.has(parseInt(movieId))) {
   location.replace("/");
   throw new Error("Blocked");
 }
 
 document.getElementById("dlBtn").href = `https://02moviedownloader.top/api/download/movie/${movieId}`;
 
+// Order matters: the "Server N" dropdown maps by index (0-based).
+// Sandbox-safe provider first (SB_POLICY in app.js), then everything else.
 const SERVERS = [
+  // Server 1 — only provider verified to play inside the strict sandbox
+  id => `https://vidzen.fun/movie/${id}`,
+  // original order, loaded without sandbox
   id => `https://vidsrc.sh/embed/movie/${id}`,
   id => `https://vidsrc.su/movie/${id}`,
-  id => `https://vidspark.to/movie/${id}`,
   id => `https://vsembed.su/embed/movie/${id}`,
   id => `https://www.2embed.cc/embed/${id}`,
   id => `https://player.cinezo.live/embed/movie/${id}`,
-  id => `https://multiembed.mov/?video_id=${id}&tmdb=1`,
   id => `https://vaplayer.ru/embed/movie/${id}`,
   id => `https://vidapi.xyz/embed/movie/${id}`,
   id => `https://vidcore.io/movie/${id}`,
@@ -23,18 +26,19 @@ const SERVERS = [
   id => `https://vidrock.to/movie/${id}`,
   id => `https://vidsrc.to/embed/movie/${id}`,
   id => `https://vidup.to/movie/${id}`,
-  id => `https://vidzen.fun/movie/${id}`,
+  // failed to load during testing (last resort)
+  id => `https://multiembed.mov/?video_id=${id}&tmdb=1`,
 ];
-
-const SANDBOXED = new Set([]);
-const SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation";
 
 function changeServer() {
   const idx = parseInt(document.getElementById("srvSel").value);
   const frame = document.getElementById("vidPlayer");
-  if (SANDBOXED.has(idx)) frame.setAttribute("sandbox", SANDBOX);
+  const url = SERVERS[idx](movieId);
+  const sb = SB.forUrl(url);            // policy lives in app.js (SB_POLICY)
+  if (sb) frame.setAttribute("sandbox", sb);
   else frame.removeAttribute("sandbox");
-  frame.src = SERVERS[idx](movieId);
+  frame.src = url;
+  SB.sync();
 }
 changeServer();
 
@@ -133,7 +137,7 @@ function renderCast(cast) {
 async function loadRelated() {
   try {
     const d = await cachedFetch(`${BASE}/movie/${movieId}/similar?api_key=${API_KEY}&language=en-US&page=1`);
-    const items = (d.results || []).filter(m => !BLOCKED_MOVIES.has(m.id)).slice(0, 12);
+    const items = (d.results || []).filter(m => !DF_BLOCKED_MOVIES.has(m.id)).slice(0, 12);
     const grid  = document.getElementById("relGrid");
     items.forEach(m => grid.appendChild(buildCard({ ...m, type: "movie" })));
   } catch (e) { console.error(e); }

@@ -1,8 +1,8 @@
-const CACHE = "dashflix-v34";
+const CACHE = "dashflix-v42";
 const OFFLINE = "./offline.html";
 const STATIC_ASSETS = [
   "./offline.html",
-  "./app.js", "./style.css",
+  "./app.js", "./block.js", "./style.css",
   "./index.css", "./index.js",
   "./movies.js", "./pages.css",
   "./shows.js",
@@ -39,9 +39,10 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Static assets (JS, CSS) — cache-first
+  // Static assets (JS, CSS) — cache-first.
+  // ignoreSearch lets versioned URLs (app.js?v=42) reuse the precached file.
   e.respondWith(
-    caches.match(e.request).then(hit => {
+    caches.match(e.request, { ignoreSearch: true }).then(hit => {
       if (hit) return hit;
       return fetch(e.request).then(res => {
         if (res.ok) {

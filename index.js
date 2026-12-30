@@ -1,6 +1,6 @@
 // ── TRENDING STRIP ──
 async function loadStrip(type, containerId) {
-  const blocked = type === "movie" ? BLOCKED_MOVIES : BLOCKED_SHOWS;
+  const blocked = type === "movie" ? DF_BLOCKED_MOVIES : DF_BLOCKED_SHOWS;
   const ep = type === "movie" ? "movie/popular" : "tv/popular";
   try {
     const data = await cachedFetch(`${BASE}/${ep}?api_key=${API_KEY}&language=en-US&page=1`);
@@ -11,10 +11,12 @@ async function loadStrip(type, containerId) {
       const url   = type === "movie" ? `player.html?id=${item.id}` : `players.html?id=${item.id}`;
       const card  = document.createElement("div");
       card.className = "t-card";
+      card.dataset.id = item.id;
+      card.dataset.type = type;
       if (item.poster_path) {
         const img = document.createElement("img");
-        img.src = IMG + item.poster_path;
-        img.alt = title; img.loading = "lazy";
+        img.src = IMG_SM + item.poster_path;
+        img.alt = title; img.loading = "lazy"; img.decoding = "async";
         img.onerror = () => {
           const ph = document.createElement("div");
           ph.className = "t-ph"; ph.innerHTML = '<i class="fas fa-film"></i>';
@@ -56,9 +58,11 @@ async function loadStrip(type, containerId) {
     const url  = item.type === "movie" ? `player.html?id=${item.id}` : `players.html?id=${item.id}`;
     const card = document.createElement("div");
     card.className = "t-card";
+    card.dataset.id = item.id;
+    card.dataset.type = item.type;
     if (item.poster_path) {
       const img = document.createElement("img");
-      img.src = IMG + item.poster_path; img.alt = item.title; img.loading = "lazy";
+      img.src = IMG_SM + item.poster_path; img.alt = item.title; img.loading = "lazy"; img.decoding = "async";
       card.appendChild(img);
     } else {
       const ph = document.createElement("div");
@@ -100,8 +104,8 @@ async function doSearch(q) {
       fetch(`${BASE}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(q)}&page=1`).then(r => r.json()),
       fetch(`${BASE}/search/tv?api_key=${API_KEY}&query=${encodeURIComponent(q)}&page=1`).then(r => r.json()),
     ]);
-    const movies = (mr.results || []).filter(x => !BLOCKED_MOVIES.has(x.id) && x.release_date && x.release_date <= today).slice(0, 5);
-    const shows  = (tr.results || []).filter(x => !BLOCKED_SHOWS.has(x.id)).slice(0, 4);
+    const movies = (mr.results || []).filter(x => !DF_BLOCKED_MOVIES.has(x.id) && x.release_date && x.release_date <= today).slice(0, 5);
+    const shows  = (tr.results || []).filter(x => !DF_BLOCKED_SHOWS.has(x.id)).slice(0, 4);
     const all    = [...movies.map(x => ({ ...x, type: "movie" })), ...shows.map(x => ({ ...x, type: "tv" }))];
     if (!all.length) { gDrop.innerHTML = `<div class="srp-empty">No results found</div>`; return; }
     gDrop.innerHTML = "";
@@ -111,10 +115,12 @@ async function doSearch(q) {
       const url   = item.type === "movie" ? `player.html?id=${item.id}` : `players.html?id=${item.id}`;
       const row   = document.createElement("div");
       row.className = "srp-item";
+      row.dataset.id = item.id;
+      row.dataset.type = item.type;
       if (item.poster_path) {
         const img = document.createElement("img");
-        img.className = "srp-thumb"; img.src = IMG + item.poster_path;
-        img.alt = title; img.loading = "lazy";
+        img.className = "srp-thumb"; img.src = IMG_SM + item.poster_path;
+        img.alt = title; img.loading = "lazy"; img.decoding = "async";
         row.appendChild(img);
       } else {
         const ph = document.createElement("div");
