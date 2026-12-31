@@ -15,6 +15,7 @@ const SERVERS = [
   (id, s, e) => `https://vidzen.fun/tv/${id}/${s}/${e}`,
   // original order, loaded without sandbox
   (id, s, e) => `https://vidsrc.sh/embed/tv/${id}/${s}/${e}`,
+  (id, s, e) => `https://embed.beamcube.top/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vaplayer.ru/embed/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidrock.to/tv/${id}/${s}/${e}`,
   (id, s, e) => `https://vidlink.pro/tv/${id}/${s}/${e}`,

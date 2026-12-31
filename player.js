@@ -15,6 +15,7 @@ const SERVERS = [
   id => `https://vidzen.fun/movie/${id}`,
   // original order, loaded without sandbox
   id => `https://vidsrc.sh/embed/movie/${id}`,
+  id => `https://embed.beamcube.top/embed/movie/${id}`,
   id => `https://vidsrc.su/movie/${id}`,
   id => `https://vsembed.su/embed/movie/${id}`,
   id => `https://www.2embed.cc/embed/${id}`,
